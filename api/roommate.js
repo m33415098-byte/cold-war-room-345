@@ -2,6 +2,7 @@ const SCENES = ['she watches reels loudly while you study', 'she interrupts your
 const CHOICES = ['spoke honestly and gently', 'gave an unclear hint', 'stayed silent', 'snapped angrily'];
 const TYPES = ['honest', 'hint', 'silent', 'snap'];
 const NATURES = ['Talkative', 'Careless', 'Sensitive', 'Understanding', 'Defensive'];
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -19,21 +20,28 @@ Friendship level from 0 to 100: ${Number(bond) || 50}.
 Reply as Tara in simple English, at most 25 words. You may add one small action.
 Return JSON only: {"line": "your reply"}`;
 
-  try {
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: 'application/json' }
-      }),
-      signal: AbortSignal.timeout(5000)
-    });
-    if (!response.ok) return res.status(502).json({ error: 'gemini ' + response.status });
-    const data = await response.json();
-    const line = JSON.parse(data.candidates[0].content.parts[0].text).line;
-    return res.status(200).json({ line: String(line).slice(0, 200) });
-  } catch (error) {
-    return res.status(502).json({ error: 'no reply' });
+  let problem = 'no reply';
+  for (const model of MODELS) {
+    try {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        }),
+        signal: AbortSignal.timeout(4000)
+      });
+      if (!response.ok) {
+        problem = 'gemini ' + response.status;
+        continue;
+      }
+      const data = await response.json();
+      const line = JSON.parse(data.candidates[0].content.parts[0].text).line;
+      return res.status(200).json({ line: String(line).slice(0, 200), model });
+    } catch (error) {
+      problem = 'no reply';
+    }
   }
+  return res.status(502).json({ error: problem });
 };

@@ -15,7 +15,7 @@ RoomScene.prototype.choose = async function (i) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ day: s.day, choice: i, nature: s.nature, bond: s.bond, history: s.history }),
-      signal: AbortSignal.timeout(6000)
+      signal: AbortSignal.timeout(9000)
     });
     if (response.ok) line = (await response.json()).line;
   } catch (e) {}
