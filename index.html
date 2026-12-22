@@ -8,6 +8,7 @@
     body { margin: 0; background: #2b2545; height: 100vh; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+  <script src="room.js"></script>
 </head>
 <body>
   <script>
@@ -58,7 +59,7 @@
 
         start.on('pointerover', () => start.setScale(1.06));
         start.on('pointerout', () => start.setScale(1));
-        start.on('pointerdown', () => start.setText('Room coming soon...'));
+        start.on('pointerdown', () => this.scene.start('Room'));
       }
     }
 
@@ -67,7 +68,7 @@
       width: 960,
       height: 540,
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-      scene: [TitleScene]
+      scene: [TitleScene, RoomScene]
     });
   </script>
 </body>
