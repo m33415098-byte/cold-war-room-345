@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cold War, Room 345</title>
+  <style>
+    body { margin: 0; background: #14161c; height: 100vh; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+</head>
+<body>
+  <script>
+    class TitleScene extends Phaser.Scene {
+      constructor() {
+        super('Title');
+      }
+
+      create() {
+        const center = { x: 480, y: 270 };
+
+        this.add.text(center.x, 180, 'COLD WAR, ROOM 345', {
+          fontFamily: 'monospace', fontSize: '52px', color: '#e8e2d0'
+        }).setOrigin(0.5);
+
+        this.add.text(center.x, 250, "A game about everything you want to say but don't.", {
+          fontFamily: 'monospace', fontSize: '20px', color: '#9aa5b1'
+        }).setOrigin(0.5);
+
+        const start = this.add.text(center.x, 370, 'START', {
+          fontFamily: 'monospace', fontSize: '28px', color: '#14161c',
+          backgroundColor: '#c9b98f', padding: { x: 30, y: 12 }
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+        start.on('pointerdown', () => start.setText('Room coming soon...'));
+      }
+    }
+
+    new Phaser.Game({
+      type: Phaser.AUTO,
+      width: 960,
+      height: 540,
+      backgroundColor: '#1f2430',
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      scene: [TitleScene]
+    });
+  </script>
+</body>
+</html>
