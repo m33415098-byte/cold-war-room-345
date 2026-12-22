@@ -8,7 +8,7 @@ RoomScene.prototype.choose = async function (i) {
 
   this.busy = true;
   if (this.cloudTimer) this.cloudTimer.remove();
-  this.cloud.setText('💭 Tara is thinking...').setVisible(true);
+  this.cloud.setText('Tara is thinking...').setVisible(true);
   const s = this.state;
   let line = '';
   try {
@@ -22,5 +22,5 @@ RoomScene.prototype.choose = async function (i) {
   } catch (e) {}
 
   this.cloud.setVisible(false);
-  this.panel(line ? 'Tara ✨' : 'Tara', line || fallback, [['Continue', () => {}]]);
+  this.panel(line ? 'Tara (AI)' : 'Tara', line || fallback, [['Continue', () => {}]]);
 };

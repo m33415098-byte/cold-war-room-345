@@ -4,10 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cold War, Room 345</title>
-  <style>
-    body { margin: 0; background: #2b2545; height: 100vh; }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+  <script src="theme.js"></script>
+  <script src="sprites.js"></script>
   <script src="room.js"></script>
   <script src="player.js"></script>
   <script src="game.js"></script>
@@ -28,62 +30,233 @@
         super('Title');
       }
 
+      preload() {
+        preloadIllustratedAssets(this);
+      }
+
       create() {
-        // Soft evening sky
-        this.add.graphics()
-          .fillGradientStyle(0x2b2545, 0x2b2545, 0xb79ac8, 0xe8b7b9, 1)
-          .fillRect(0, 0, 960, 540);
+        registerPixelSprites(this);
+        this.cameras.main.setBackgroundColor(THEME.nightHex);
 
-        // Glowing moon
-        this.add.circle(800, 100, 70, 0xfff1d6, 0.15);
-        this.add.circle(800, 100, 42, 0xfff1d6);
+        // Full-bleed hand-illustrated rainy hostel desk corner
+        this.add.image(480, 270, 'title_bg_img').setDisplaySize(960, 540);
 
-        // Twinkling stars
-        for (let i = 0; i < 70; i++) {
-          const star = this.add.circle(
-            Phaser.Math.Between(0, 960), Phaser.Math.Between(0, 400),
-            Phaser.Math.Between(1, 3), 0xfff8e7);
-          this.tweens.add({
-            targets: star, alpha: 0.15, yoyo: true, repeat: -1,
-            duration: Phaser.Math.Between(900, 2600)
+        // Subtle atmospheric right-side readability scrim (zero purple neon)
+        const scrim = this.add.graphics();
+        scrim.fillGradientStyle(0x0f1523, 0x0f1523, 0x0f1523, 0x0f1523, 0, 0.72, 0, 0.88)
+          .fillRect(460, 0, 500, 540);
+        scrim.fillStyle(0x0f1523, 0.35).fillRect(600, 0, 360, 540);
+
+        // Soft animated rain streaks over the illustrated window panes
+        if (!reduceMotion()) {
+          const drops = [];
+          for (let i = 0; i < 34; i++) {
+            const d = this.add.rectangle(
+              Phaser.Math.Between(140, 440),
+              Phaser.Math.Between(15, 290),
+              1.5, Phaser.Math.Between(12, 24), 0x9ab5d8, Phaser.Math.FloatBetween(0.18, 0.42)
+            );
+            d.vy = Phaser.Math.Between(160, 270);
+            drops.push(d);
+          }
+          // Gentle warm steam wisps rising from the steaming chai mug (~595, 360)
+          const steam = [0, 1, 2].map(i =>
+            this.add.circle(594 + i * 5, 345, 7, 0xefe7d6, 0.14)
+          );
+          // Warm flickering tungsten halo over the brass lamp bulb (~180, 225)
+          const lampPulse = this.add.circle(178, 228, 72, THEME.amber, 0.10);
+          this.tweens.add({ targets: lampPulse, alpha: 0.18, scale: 1.04, yoyo: true, repeat: -1, duration: 2200, ease: 'Sine.easeInOut' });
+
+          this.events.on('update', (t, dt) => {
+            drops.forEach(d => {
+              d.y += d.vy * (dt / 1000);
+              d.x -= 28 * (dt / 1000);
+              if (d.y > 300 || d.x < 130) {
+                d.y = Phaser.Math.Between(0, 24);
+                d.x = Phaser.Math.Between(160, 450);
+              }
+            });
+            steam.forEach((s, i) => {
+              const phase = ((t / 2400) + i * 0.33) % 1;
+              s.setPosition(590 + Math.sin(t / 700 + i) * 7 + i * 4, 345 - phase * 62);
+              s.setScale(0.7 + phase * 1.1).setAlpha(Math.sin(phase * Math.PI) * 0.18);
+            });
           });
         }
 
-        const title = this.add.text(480, 190, 'Cold War, Room 345', {
-          fontFamily: 'Georgia, serif', fontSize: '56px', color: '#fff4e0'
-        }).setOrigin(0.5).setShadow(0, 0, '#ffd9ec', 18);
+        // Right-column editorial title & menu
+        this.add.text(596, 124, 'EXAM WEEK  ·  HOSTEL 345', {
+          fontFamily: THEME.fontBody, fontSize: '11px', fontStyle: 'normal',
+          color: THEME.amberHex, letterSpacing: 2.5
+        });
+        this.add.text(596, 148, 'Cold War,\nRoom 345', {
+          fontFamily: THEME.fontDisplay, fontSize: '46px', fontStyle: 'normal',
+          color: THEME.paperHex, lineSpacing: 4
+        }).setShadow(0, 4, '#070a12', 12, false, true);
 
-        this.tweens.add({
-          targets: title, y: 180, yoyo: true, repeat: -1,
-          duration: 2200, ease: 'Sine.easeInOut'
+        this.add.rectangle(596, 272, 54, 2, THEME.amber, 0.85).setOrigin(0, 0.5);
+
+        this.add.text(596, 290, 'Five sleepless nights. One shared room.\nEverything you want to say, and don\'t.', {
+          fontFamily: THEME.fontBody, fontSize: '15px', color: THEME.muted, lineSpacing: 6
         });
 
-        this.add.text(480, 265, "A game about everything you want to say but don't.", {
-          fontFamily: 'Georgia, serif', fontSize: '21px',
-          fontStyle: 'italic', color: '#f3e3f1'
-        }).setOrigin(0.5);
+        let hasSave = false;
+        try { hasSave = !!localStorage.getItem('room345'); } catch (e) {}
 
-        const start = this.add.text(480, 380, 'Start', {
-          fontFamily: 'Georgia, serif', fontSize: '30px', color: '#3d3159',
-          backgroundColor: '#fde6c8', padding: { x: 40, y: 12 }
-        }).setOrigin(0.5).setAlpha(0).setScale(reduceMotion() ? 1 : 0.96).setInteractive({ useHandCursor: true });
+        const options = [];
+        if (hasSave) options.push(['Continue Night', () => this.goToRoom()]);
+        options.push([hasSave ? 'New Game' : 'Start Playing', () => {
+          if (hasSave) {
+            try { localStorage.removeItem('room345'); } catch (e) {}
+          }
+          this.goToRoom();
+        }]);
+        options.push(['How to Play', () => this.showTitleHelp()]);
 
-        this.tweens.add({ targets: start, alpha: 1, scaleX: 1, scaleY: 1, duration: 240, delay: 80, ease: easeOutUI });
-        const startFx = pressFeedback(this, [start]);
-        start.on('pointerover', startFx.over);
-        start.on('pointerout', startFx.out);
-        start.on('pointerup', startFx.up);
-        start.on('pointerdown', () => { startFx.down(); this.scene.start('Room'); });
+        this.menuIndex = 0;
+        this.menuLocked = false;
+        this.menuItems = options.map(([label, action], i) => {
+          const y = 376 + i * 50;
+          const bw = 248, bh = 40;
+          const g = this.add.graphics({ x: 720, y });
+          const txt = this.add.text(720, y, label, {
+            fontFamily: THEME.fontBody, fontSize: '14px', fontStyle: 'normal', color: THEME.paperHex
+          }).setOrigin(0.5);
+          const hit = this.add.zone(720, y, bw, bh).setInteractive({ useHandCursor: true });
+          const fx = pressFeedback(this, [g, txt]);
+          hit.on('pointerover', () => {
+            if (this.menuLocked) return;
+            this.menuIndex = i;
+            this.renderMenuFocus();
+            fx.over();
+          });
+          hit.on('pointerout', () => fx.out());
+          hit.on('pointerdown', () => {
+            if (this.menuLocked) return;
+            fx.down();
+            action();
+          });
+          return { g, txt, bw, bh, action, label };
+        });
+
+        this.renderMenuFocus = () => {
+          this.menuItems.forEach((item, i) => {
+            const active = i === this.menuIndex;
+            const isPrimary = i === 0 && active;
+            drawPixelButton(item.g, item.bw, item.bh, isPrimary ? 'primary' : active ? 'focus' : 'idle');
+            item.txt.setColor(isPrimary ? THEME.nightHex : active ? THEME.amberHex : THEME.paperHex);
+            item.txt.setFontStyle(active ? 'bold' : 'normal');
+            item.txt.setText(item.label);
+          });
+        };
+        this.renderMenuFocus();
+
+        // Top-right mute pill
+        const muteLabel = () => (window.gameMuted ? 'Sound Off' : 'Sound On');
+        const muteBg = this.add.graphics({ x: 886, y: 30 });
+        drawPixelButton(muteBg, 96, 28, 'idle');
+        const muteBtn = this.add.text(886, 30, muteLabel(), {
+          fontFamily: THEME.fontBody, fontSize: '11px', color: THEME.paperHex
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        muteBtn.on('pointerover', () => drawPixelButton(muteBg, 96, 28, 'focus'));
+        muteBtn.on('pointerout', () => drawPixelButton(muteBg, 96, 28, 'idle'));
+        muteBtn.on('pointerdown', () => { toggleMute(); muteBtn.setText(muteLabel()); });
+
+        // Quiet bottom-right keyboard hint
+        this.add.text(926, 514, '↑↓ Select  ·  Enter Confirm  ·  M Mute', {
+          fontFamily: THEME.fontBody, fontSize: '11px', color: THEME.muted
+        }).setOrigin(1, 0.5).setAlpha(0.8);
+
+        const keys = this.input.keyboard.addKeys('UP,DOWN,W,S,ENTER,SPACE,M,ESC');
+        this.events.on('update', () => {
+          if (Phaser.Input.Keyboard.JustDown(keys.M)) {
+            toggleMute();
+            muteBtn.setText(muteLabel());
+          }
+          if (this.menuLocked) {
+            if (Phaser.Input.Keyboard.JustDown(keys.ESC) || Phaser.Input.Keyboard.JustDown(keys.ENTER)) {
+              this.closeTitleHelp();
+            }
+            return;
+          }
+          if (Phaser.Input.Keyboard.JustDown(keys.UP) || Phaser.Input.Keyboard.JustDown(keys.W)) {
+            this.menuIndex = (this.menuIndex - 1 + this.menuItems.length) % this.menuItems.length;
+            this.renderMenuFocus();
+          } else if (Phaser.Input.Keyboard.JustDown(keys.DOWN) || Phaser.Input.Keyboard.JustDown(keys.S)) {
+            this.menuIndex = (this.menuIndex + 1) % this.menuItems.length;
+            this.renderMenuFocus();
+          } else if (Phaser.Input.Keyboard.JustDown(keys.ENTER) || Phaser.Input.Keyboard.JustDown(keys.SPACE)) {
+            this.menuItems[this.menuIndex].action();
+          }
+        });
+
+        this.cameras.main.fadeIn(reduceMotion() ? 140 : 520, 15, 21, 35);
+      }
+
+      goToRoom() {
+        if (this.menuLocked) return;
+        this.menuLocked = true;
+        if (reduceMotion()) return this.scene.start('Room');
+        this.cameras.main.fadeOut(360, 15, 21, 35);
+        this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Room'));
+      }
+
+      showTitleHelp() {
+        this.menuLocked = true;
+        const dim = this.add.rectangle(480, 270, 960, 540, THEME.night, 0.80).setInteractive().setDepth(20);
+        const card = this.add.graphics().setDepth(21);
+        drawPixelPanel(card, 480, 270, 560, 260, { fill: THEME.shadow, border: THEME.amber });
+        const h = this.add.text(480, 178, 'How to Play', {
+          fontFamily: THEME.fontDisplay, fontSize: '24px', color: THEME.amberHex
+        }).setOrigin(0.5).setDepth(22);
+        const body = this.add.text(480, 250,
+          'Five days of exam week. Your roommate Tara keeps interrupting your study and sleep.\n\nEach day:  Talk  →  Study  →  Sleep\nClick objects directly or walk with WASD / Arrows and press E.\nYour words decide which of the 4 endings you reach.',
+          { fontFamily: THEME.fontBody, fontSize: '15px', color: THEME.paperHex, align: 'center', lineSpacing: 7, wordWrap: { width: 490 } }
+        ).setOrigin(0.5).setDepth(22);
+        const btnG = this.add.graphics({ x: 480, y: 356 }).setDepth(22);
+        drawPixelButton(btnG, 180, 38, 'primary');
+        const btnT = this.add.text(480, 356, 'Got it', {
+          fontFamily: THEME.fontBody, fontSize: '14px', fontStyle: 'bold', color: THEME.nightHex
+        }).setOrigin(0.5).setDepth(23);
+        const btnHit = this.add.zone(480, 356, 180, 38).setDepth(24).setInteractive({ useHandCursor: true });
+        this.helpItems = [dim, card, h, body, btnG, btnT, btnHit];
+        btnHit.on('pointerdown', () => this.closeTitleHelp());
+      }
+
+      closeTitleHelp() {
+        if (this.helpItems) {
+          this.helpItems.forEach(o => o.destroy());
+          this.helpItems = null;
+        }
+        this.menuLocked = false;
       }
     }
 
-    new Phaser.Game({
-      type: Phaser.AUTO,
-      width: 960,
-      height: 540,
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-      scene: [TitleScene, RoomScene]
-    });
+    const startGame = () => {
+      new Phaser.Game({
+        type: Phaser.AUTO,
+        width: 960,
+        height: 540,
+        pixelArt: false,
+        antialias: true,
+        backgroundColor: '#0F1523',
+        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+        scene: [TitleScene, RoomScene]
+      });
+    };
+
+    if (document.fonts && document.fonts.load) {
+      Promise.race([
+        Promise.all([
+          document.fonts.load('500 46px "Fraunces"'),
+          document.fonts.load('400 15px "IBM Plex Sans"'),
+          document.fonts.load('600 14px "IBM Plex Sans"')
+        ]).then(() => document.fonts.ready),
+        new Promise(r => setTimeout(r, 1800))
+      ]).then(startGame);
+    } else {
+      startGame();
+    }
   </script>
 </body>
 </html>
