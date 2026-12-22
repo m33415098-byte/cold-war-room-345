@@ -34,34 +34,6 @@ RoomScene.prototype.refresh = function () {
   });
 };
 
-RoomScene.prototype.panel = function (title, body, buttons) {
-  this.busy = true;
-  this.target = null;
-  const items = [this.add.rectangle(480, 270, 960, 540, 0x2b2545, 0.35).setInteractive()];
-  const card = this.add.graphics();
-  glass(card, 130, 55, 700, 430, 32, 0.76);
-  items.push(card);
-  const style = { fontFamily: 'Georgia, serif', color: '#3d3159', align: 'center', wordWrap: { width: 620 } };
-  items.push(this.add.text(480, 100, title, { ...style, fontSize: '28px' }).setOrigin(0.5));
-  items.push(this.add.text(480, 180, body, { ...style, fontSize: '19px' }).setOrigin(0.5));
-  buttons.forEach(([label, action], i) => {
-    const y = 265 + i * 55;
-    const back = this.add.graphics();
-    glass(back, 170, y - 22, 620, 44, 18, 0.5);
-    const b = this.add.text(480, y, label, { ...style, fontSize: '17px', fixedWidth: 620,
-      padding: { y: 11 } }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    b.on('pointerdown', () => {
-      items.forEach(o => o.destroy());
-      this.busy = false;
-      action();
-    });
-    b.on('pointerover', () => { back.clear(); glass(back, 170, y - 22, 620, 44, 18, 0.95); });
-    b.on('pointerout', () => { back.clear(); glass(back, 170, y - 22, 620, 44, 18, 0.5); });
-    items.push(back, b);
-  });
-  items.forEach(o => o.setDepth(20));
-};
-
 RoomScene.prototype.focusGame = function (noise, exam) {
   this.busy = true;
   const sky = this.add.graphics().setDepth(30)

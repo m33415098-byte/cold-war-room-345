@@ -91,10 +91,6 @@ class RoomScene extends Phaser.Scene {
         duration: Phaser.Math.Between(700, 1800) });
     }
 
-    this.add.text(480, 525, 'Room 345  •  Exam week, Day 1', {
-      fontFamily: 'Georgia, serif', fontSize: '18px', color: '#f3e3f1'
-    }).setOrigin(0.5);
-
     this.cameras.main.fadeIn(900, 43, 37, 69);
   }
 }

@@ -21,18 +21,27 @@ RoomScene.prototype.create = function () {
   this.tweens.add({ targets: gem, y: -9, yoyo: true, repeat: -1, duration: 800, ease: 'Sine.easeInOut' });
   this.tweens.add({ targets: ring, scale: 1.8, alpha: 0, repeat: -1, duration: 1400 });
 
-  // Rounded glowing button
-  const pill = this.add.graphics().setDepth(11.5);
-  const draw = hover => {
-    pill.clear();
-    for (let i = 4; i > 0; i--) pill.lineStyle(i * 4, 0xffe2a8, hover ? 0.18 : 0.09).strokeRoundedRect(340, 459, 280, 52, 26);
-    pill.fillStyle(hover ? 0xfff6e6 : 0xfde8f1).fillRoundedRect(340, 459, 280, 52, 26);
-    pill.lineStyle(2, 0xffffff).strokeRoundedRect(340, 459, 280, 52, 26);
+  // Rounded glowing button with smooth hover crossfade and press feedback
+  const drawPill = (g, hover) => {
+    for (let i = 4; i > 0; i--) g.lineStyle(i * 4, 0xffe2a8, hover ? 0.18 : 0.09).strokeRoundedRect(-140, -26, 280, 52, 26);
+    g.fillStyle(hover ? 0xfff6e6 : 0xfde8f1).fillRoundedRect(-140, -26, 280, 52, 26);
+    g.lineStyle(2, 0xffffff).strokeRoundedRect(-140, -26, 280, 52, 26);
   };
-  draw(false);
+  const pill = this.add.graphics({ x: 480, y: 485 }).setDepth(11.5);
+  const pillHover = this.add.graphics({ x: 480, y: 485 }).setDepth(11.6).setAlpha(0);
+  drawPill(pill, false);
+  drawPill(pillHover, true);
+
+  const setPillHover = (on) => {
+    this.tweens.killTweensOf(pillHover, 'alpha');
+    this.tweens.add({ targets: pillHover, alpha: on ? 1 : 0, duration: 160, ease: easeOutUI });
+  };
+  const nextFx = pressFeedback(this, [pill, pillHover, this.next], setPillHover);
   this.next.setBackgroundColor('rgba(0,0,0,0)');
-  this.next.on('pointerover', () => draw(true));
-  this.next.on('pointerout', () => draw(false));
+  this.next.on('pointerover', nextFx.over);
+  this.next.on('pointerout', nextFx.out);
+  this.next.on('pointerdown', nextFx.down);
+  this.next.on('pointerup', nextFx.up);
   this.hint.setBackgroundColor('rgba(255,255,255,0.75)');
 
   this.refresh();

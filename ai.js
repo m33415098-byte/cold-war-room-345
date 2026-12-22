@@ -7,7 +7,8 @@ RoomScene.prototype.choose = async function (i) {
   delete this.panel;
 
   this.busy = true;
-  this.say('Tara is thinking...');
+  if (this.cloudTimer) this.cloudTimer.remove();
+  this.cloud.setText('💭 Tara is thinking...').setVisible(true);
   const s = this.state;
   let line = '';
   try {

@@ -32,17 +32,22 @@ RoomScene.prototype.situation = function () {
 
   const thought = this.add.text(480, 228, '💭 ' + THOUGHTS[this.state.day], {
     fontFamily: 'Georgia, serif', fontSize: '15px', fontStyle: 'italic', color: '#8a4f7d'
-  }).setOrigin(0.5).setDepth(21);
-  const bar = this.add.rectangle(170, 468, 620, 8, 0xb07cc6).setOrigin(0, 0.5).setDepth(21);
+  }).setOrigin(0.5).setDepth(21).setAlpha(0);
+  const bar = this.add.rectangle(170, 468, 620, 8, 0xb07cc6).setOrigin(0, 0.5).setDepth(21).setAlpha(0);
+  this.tweens.add({ targets: [thought, bar], alpha: 1, duration: 220, delay: 40, ease: easeOutUI });
   let holding, grow;
 
-  const cleanup = () => {
+  let cleaned = false;
+  const cleanup = (fromDestroy) => {
+    if (cleaned) return;
+    cleaned = true;
     countdown.stop();
     if (holding) holding.remove();
     if (grow) grow.stop();
-    bar.destroy();
-    thought.destroy();
+    if (!fromDestroy && bar.active) bar.destroy();
+    if (thought.active) thought.destroy();
   };
+  bar.once('destroy', () => cleanup(true));
 
   const countdown = this.tweens.add({
     targets: bar, scaleX: 0, duration: 15000,
@@ -71,15 +76,19 @@ RoomScene.prototype.situation = function () {
       holding.remove();
       holding = null;
       grow.stop();
-      button.setScale(1);
+      this.tweens.killTweensOf(button, 'scaleX,scaleY');
+      this.tweens.add({ targets: button, scaleX: 1, scaleY: 1, duration: 180, ease: easeOutUI });
       countdown.resume();
       thought.setText('💭 The words got stuck... hold a little longer.');
     };
     button.on('pointerdown', () => {
       countdown.pause();
       thought.setText('💭 Come on... say it...');
-      grow = this.tweens.add({ targets: button, scale: 1.08, duration: 1500 });
-      holding = this.time.delayedCall(1800 - this.state.confidence * 12, finish);
+      const duration = 1800 - this.state.confidence * 12;
+      this.tweens.killTweensOf(button, 'scaleX,scaleY');
+      button.setScale(1);
+      grow = this.tweens.add({ targets: button, scale: 1.06, duration, ease: 'Linear' });
+      holding = this.time.delayedCall(duration, finish);
     });
     button.on('pointerup', stop);
     button.on('pointerout', stop);

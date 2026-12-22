@@ -87,32 +87,6 @@ RoomScene.prototype.refresh = function () {
   this.mouth.strokePath();
 };
 
-RoomScene.prototype.panel = function (title, body, buttons) {
-  this.busy = true;
-  this.target = null;
-  const items = [this.add.rectangle(480, 270, 960, 540, 0x2b2545, 0.45).setInteractive()];
-  const glass = this.add.graphics();
-  glass.fillStyle(0xf6efff, 0.82).fillRoundedRect(130, 55, 700, 430, 28);
-  glass.lineStyle(2, 0xffffff, 0.9).strokeRoundedRect(130, 55, 700, 430, 28);
-  items.push(glass);
-  const style = { fontFamily: 'Georgia, serif', color: '#3d3159', align: 'center', wordWrap: { width: 620 } };
-  items.push(this.add.text(480, 100, title, { ...style, fontSize: '28px' }).setOrigin(0.5));
-  items.push(this.add.text(480, 180, body, { ...style, fontSize: '19px' }).setOrigin(0.5));
-  buttons.forEach(([label, action], i) => {
-    const b = this.add.text(480, 265 + i * 55, label, { ...style, fontSize: '17px',
-      backgroundColor: '#ffffff', fixedWidth: 620, padding: { y: 11 } }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    b.on('pointerover', () => b.setBackgroundColor('#fde6c8'));
-    b.on('pointerout', () => b.setBackgroundColor('#ffffff'));
-    b.on('pointerdown', () => {
-      items.forEach(o => o.destroy());
-      this.busy = false;
-      action();
-    });
-    items.push(b);
-  });
-  items.forEach(o => o.setDepth(20));
-};
-
 RoomScene.prototype.situation = function () {
   const s = this.state, [title, text, choices] = DAYS[s.day];
   const last = s.history[s.history.length - 1];
@@ -134,17 +108,6 @@ RoomScene.prototype.choose = function (i) {
   s.phase = 'study';
   this.refresh();
   this.panel('Tara', REPLIES[s.nature][i], [['Continue', () => {}]]);
-};
-
-RoomScene.prototype.study = function () {
-  const s = this.state;
-  if (s.day === 4) return this.ending();
-  const gain = Math.round(8 + s.focus / 8 + s.energy / 20);
-  s.study = limit(s.study + gain);
-  s.energy = limit(s.energy - 20);
-  s.phase = 'sleep';
-  this.refresh();
-  this.panel('📚 Study time', `You studied. Study progress +${gain}.`, [['Close the book', () => {}]]);
 };
 
 RoomScene.prototype.rest = function () {

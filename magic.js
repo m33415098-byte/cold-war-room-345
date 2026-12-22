@@ -38,35 +38,109 @@ const pearl = (g, x, y, w, h, r, alpha) => {
   g.lineStyle(2, 0xffffff, 1).strokeRoundedRect(x, y, w, h, r);
 };
 
+const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cubicBezier = (x1, y1, x2, y2) => t => {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  let u = t;
+  for (let i = 0; i < 6; i++) {
+    const x = ((ax * u + bx) * u + cx) * u - t;
+    const dx = (3 * ax * u + 2 * bx) * u + cx;
+    if (Math.abs(x) < 1e-5 || Math.abs(dx) < 1e-5) break;
+    u -= x / dx;
+  }
+  return ((ay * u + by) * u + cy) * u;
+};
+// Matches --ease-out: cubic-bezier(0.23, 1, 0.32, 1)
+const easeOutUI = cubicBezier(0.23, 1, 0.32, 1);
+
+const pressFeedback = (scene, targets, isHover) => {
+  const still = reduceMotion();
+  const hoverScale = still ? 1 : 1.02;
+  const pressScale = still ? 1 : 0.97;
+  const animate = (scale, duration) => {
+    targets.forEach(t => {
+      if (!t || !t.scene) return;
+      scene.tweens.killTweensOf(t, 'scaleX,scaleY');
+      scene.tweens.add({ targets: t, scaleX: scale, scaleY: scale, duration, ease: easeOutUI });
+    });
+  };
+  return {
+    over: () => { if (isHover) isHover(true); if (!still) animate(hoverScale, 160); },
+    out: () => { if (isHover) isHover(false); animate(1, 160); },
+    down: () => animate(pressScale, 110),
+    up: () => animate(hoverScale, 160)
+  };
+};
+
 RoomScene.prototype.panel = function (title, body, buttons) {
   this.busy = true;
   this.target = null;
-  const items = [this.add.rectangle(480, 270, 960, 540, 0x8f86c4, 0.35).setInteractive()];
-  const card = this.add.graphics();
-  pearl(card, 130, 55, 700, 430, 36, 0.85);
-  items.push(card);
+  const still = reduceMotion();
+  const backdrop = this.add.rectangle(480, 270, 960, 540, 0x8f86c4, 0.35).setInteractive().setAlpha(0);
+  const card = this.add.graphics({ x: 480, y: 270 }).setAlpha(0).setScale(still ? 1 : 0.96);
+  pearl(card, -350, -215, 700, 430, 36, 0.85);
   const style = { fontFamily: 'Georgia, serif', color: '#3d3159', align: 'center', wordWrap: { width: 620 } };
-  items.push(this.add.text(480, 100, title, { ...style, fontSize: '28px' }).setOrigin(0.5));
-  items.push(this.add.text(480, 180, body, { ...style, fontSize: '19px' }).setOrigin(0.5));
-  buttons.forEach(([label, action], i) => {
-    const y = 265 + i * 55;
-    const back = this.add.graphics();
-    const draw = hover => {
-      back.clear();
-      if (hover) pearl(back, 170, y - 22, 620, 44, 22, 1);
-      else back.fillStyle(0xffffff, 0.6).fillRoundedRect(170, y - 22, 620, 44, 22);
-    };
-    draw(false);
-    const b = this.add.text(480, y, label, { ...style, fontSize: '17px', fixedWidth: 620,
-      padding: { y: 11 } }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-    b.on('pointerdown', () => {
-      items.forEach(o => o.destroy());
+  const titleText = this.add.text(480, 100, title, { ...style, fontSize: '28px' }).setOrigin(0.5)
+    .setAlpha(0).setScale(still ? 1 : 0.96);
+  const bodyText = this.add.text(480, 180, body, { ...style, fontSize: '19px' }).setOrigin(0.5)
+    .setAlpha(0).setScale(still ? 1 : 0.96);
+  const items = [backdrop, card, titleText, bodyText];
+
+  let closing = false;
+  const closeAndRun = (action) => {
+    if (closing) return;
+    closing = true;
+    const finish = () => {
+      items.forEach(o => { if (o && o.scene) o.destroy(); });
       this.busy = false;
       action();
-    });
-    b.on('pointerover', () => draw(true));
-    b.on('pointerout', () => draw(false));
-    items.push(back, b);
+    };
+    if (still) {
+      this.tweens.add({ targets: items, alpha: 0, duration: 150, ease: easeOutUI, onComplete: finish });
+    } else {
+      this.tweens.add({ targets: backdrop, alpha: 0, duration: 160, ease: easeOutUI });
+      this.tweens.add({
+        targets: items.slice(1), alpha: 0, scaleX: 0.96, scaleY: 0.96,
+        duration: 160, ease: easeOutUI, onComplete: finish
+      });
+    }
+  };
+
+  this.tweens.add({ targets: backdrop, alpha: 1, duration: 240, ease: easeOutUI });
+  this.tweens.add({
+    targets: [card, titleText, bodyText],
+    alpha: 1, scaleX: 1, scaleY: 1, duration: 250, ease: easeOutUI
+  });
+
+  buttons.forEach(([label, action], i) => {
+    const y = 265 + i * 55;
+    const back = this.add.graphics({ x: 480, y }).setAlpha(0).setScale(still ? 1 : 0.96);
+    back.fillStyle(0xffffff, 0.6).fillRoundedRect(-310, -22, 620, 44, 22);
+    const glow = this.add.graphics({ x: 480, y }).setAlpha(0).setScale(still ? 1 : 0.96);
+    pearl(glow, -310, -22, 620, 44, 22, 1);
+
+    const b = this.add.text(480, y, label, { ...style, fontSize: '17px', fixedWidth: 620,
+      padding: { y: 11 } }).setOrigin(0.5).setAlpha(0).setScale(still ? 1 : 0.96)
+      .setInteractive({ useHandCursor: true });
+
+    const delay = still ? 0 : 40 + i * 30;
+    this.tweens.add({ targets: [back, b], alpha: 1, scaleX: 1, scaleY: 1, duration: 220, delay, ease: easeOutUI });
+    this.tweens.add({ targets: glow, scaleX: 1, scaleY: 1, duration: 220, delay, ease: easeOutUI });
+
+    const setHover = (on) => {
+      if (closing || !glow.scene) return;
+      this.tweens.killTweensOf(glow, 'alpha');
+      this.tweens.add({ targets: glow, alpha: on ? 1 : 0, duration: 160, ease: easeOutUI });
+    };
+    const fx = pressFeedback(this, [back, glow, b], setHover);
+
+    b.on('pointerdown', () => { fx.down(); closeAndRun(action); });
+    b.on('pointerover', fx.over);
+    b.on('pointerout', fx.out);
+    items.push(back, glow, b);
   });
   items.forEach(o => o.setDepth(20));
 };

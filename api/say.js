@@ -5,7 +5,9 @@ const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
-  const { day, text, nature, bond } = req.body || {};
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+  const { day, text, nature, bond } = body || {};
   if (![0, 1, 2, 3, 4].includes(day) || !NATURES.includes(nature) || typeof text !== 'string' || !text.trim()) {
     return res.status(400).json({ error: 'bad input' });
   }
