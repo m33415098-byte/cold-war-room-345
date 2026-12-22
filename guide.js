@@ -33,6 +33,7 @@ RoomScene.prototype.create = function () {
     else if (phase === 'study') this.study();
     else this.rest();
   });
+  this.arrow.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.next.emit('pointerdown'));
 
   this.events.off('update', tagBubbles, this);
   this.events.on('update', tagBubbles, this);
@@ -43,7 +44,7 @@ RoomScene.prototype.refresh = function () {
   guideRefresh.call(this);
   if (!this.arrow) return;
   const phase = this.state.phase;
-  const [x, y] = { talk: [735, 285], study: [270, 105], sleep: [125, 255] }[phase];
+  const [x, y] = { talk: [735, 300], study: [270, 135], sleep: [125, 295] }[phase];
   this.arrow.setPosition(x, y);
   this.next.setText({ talk: '💬 Talk to Tara', study: '📚 Study now', sleep: '🌙 Go to sleep' }[phase]);
 };

@@ -72,7 +72,7 @@ RoomScene.prototype.focusGame = function (noise, exam) {
   const book = this.add.container(480, 475, [tray, this.add.text(0, 0, '📖', { fontSize: '38px' }).setOrigin(0.5)]).setDepth(32);
   const label = this.add.text(480, 32, '', { fontFamily: 'Georgia, serif', fontSize: '22px', color: '#fff4e0' })
     .setOrigin(0.5).setDepth(33);
-  let items = [], score = 0, combo = 0, left = 25000, shield = 0, slow = 0;
+  let items = [], score = 0, combo = 0, left = 15000, shield = 0, slow = 0;
 
   const pop = (text, x, y) => {
     const t = this.add.text(x, y, text, { fontFamily: 'Georgia, serif', fontSize: '22px', color: '#fff4e0' })
@@ -81,7 +81,7 @@ RoomScene.prototype.focusGame = function (noise, exam) {
   };
   const sound = note => { if (typeof chime === 'function') chime(note); };
 
-  const spawner = this.time.addEvent({ delay: 370, loop: true, callback: () => {
+  const spawner = this.time.addEvent({ delay: 270, loop: true, callback: () => {
     const roll = Math.random();
     let kind = 'star', icon = '⭐', color = 0xffe9a8;
     if (roll < 0.05) { kind = 'ears'; icon = '🎧'; color = 0xa8e6c1; }
@@ -95,7 +95,7 @@ RoomScene.prototype.focusGame = function (noise, exam) {
     const item = this.add.container(Phaser.Math.Between(60, 900), 70,
       [bubble, this.add.text(0, 0, icon, { fontSize: '28px' }).setOrigin(0.5)]).setDepth(31);
     item.kind = kind;
-    item.speed = Phaser.Math.Between(22, 34) / 100;
+    item.speed = Phaser.Math.Between(32, 48) / 100;
     items.push(item);
   }});
 
@@ -109,7 +109,7 @@ RoomScene.prototype.focusGame = function (noise, exam) {
     left -= delta;
     shield = Math.max(0, shield - delta);
     slow = Math.max(0, slow - delta);
-    const speed = (slow ? 0.5 : 1) * (left < 6000 ? 1.4 : 1);
+    const speed = (slow ? 0.5 : 1) * (left < 5000 ? 1.4 : 1);
 
     items = items.filter(item => {
       item.y += item.speed * delta * speed;
@@ -147,7 +147,7 @@ RoomScene.prototype.focusGame = function (noise, exam) {
     });
 
     label.setText(`⏳ ${Math.max(0, Math.ceil(left / 1000))}   ⭐ ${score}   ${combo >= 5 ? '🔥 Double!' : 'Combo ' + combo}` +
-      `${shield ? '   🎧' : ''}${slow ? '   🫖' : ''}${left < 6000 ? '   ⚡ RUSH' : ''}`);
+      `${shield ? '   🎧' : ''}${slow ? '   🫖' : ''}${left < 5000 ? '   ⚡ RUSH' : ''}`);
     if (left <= 0) finish();
   };
 
@@ -164,7 +164,7 @@ RoomScene.prototype.focusGame = function (noise, exam) {
     const s = this.state;
     const gain = Math.min(25, Math.round(score * 0.8));
     s.study = limit(s.study + gain);
-    const stars = score >= 35 ? '🌟🌟🌟' : score >= 20 ? '🌟🌟' : '🌟';
+    const stars = score >= 25 ? '🌟🌟🌟' : score >= 12 ? '🌟🌟' : '🌟';
     const result = `${stars}\nScore ${score}. Study +${gain}.\n${score > best ? 'New best score!' : 'Best: ' + best}`;
     if (exam) return this.panel('📝 Exam done', result, [['See your ending', () => this.ending()]]);
     s.energy = limit(s.energy - 20);
